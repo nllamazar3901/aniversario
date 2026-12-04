@@ -2,8 +2,18 @@
 <html lang="es" class="scroll-smooth">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Dos años de nuestra historia · 5/12/2024</title>
+
+  <!-- Configuración Modo App (iOS y Android a pantalla completa) -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="5/12" />
+  <meta name="theme-color" content="#7A2E3A" />
+  <link id="apple-touch-icon" rel="apple-touch-icon" sizes="512x512" href="" />
+  <link id="favicon-icon" rel="icon" type="image/png" href="" />
+  <link id="web-manifest" rel="manifest" href="" />
 
   <!-- Google Fonts: Cormorant Garamond (títulos), Plus Jakarta Sans (textos) y Caveat (notas Polaroid) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -728,398 +738,526 @@
     };
 
     /* =====================================================================
-       UTILIDAD: CREADOR DE IMAGEN CON FALLBACK ELEGANTE
+       ESTADO INTERNO DE LA PÁGINA
        ===================================================================== */
-    function createPhotoElement(src, altText, imgClasses = "w-full h-full object-cover") {
+    let currentReasonIndex = 0;
+    let currentLightboxIndex = 0;
+    let revealObserver = null;
+    let celebrationAnimId = null;
+
+    /* =====================================================================
+       UTILIDAD: CREAR IMAGEN CON MARCO ELEGANTE SI AÚN NO EXISTE EL ARCHIVO
+       ===================================================================== */
+    function createPhotoElement(src, altText, extraClasses = "") {
       const wrapper = document.createElement("div");
-      wrapper.className = "relative w-full h-full overflow-hidden";
+      wrapper.className = "relative w-full h-full bg-crema overflow-hidden flex items-center justify-center";
 
       const img = document.createElement("img");
       img.src = src;
       img.alt = altText;
       img.loading = "lazy";
-      img.className = imgClasses + " transition-transform duration-700";
+      img.className = `w-full h-full object-cover transition-transform duration-700 ${extraClasses}`;
 
-      // Fallback minimalista romántico si el archivo local aún no existe
-      const fallback = document.createElement("div");
-      fallback.className = "hidden w-full h-full flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-[#F4E7E1] via-[#EBD6D1] to-[#E2C2BC]";
-      fallback.innerHTML = `
-        <div class="w-12 h-12 rounded-full bg-white/60 backdrop-blur-sm flex items-center justify-center mb-3 shadow-sm text-burdeos/80">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
-          </svg>
-        </div>
-        <p class="font-serif italic text-base text-burdeos/90 mb-1">Aquí va vuestra foto</p>
-        <span class="inline-block px-3 py-1 rounded-full bg-white/75 text-[11px] font-mono text-carbon/80 border border-dorado/30">
-          ${src}
-        </span>
-      `;
-
+      // Fallback elegante cuando el usuario aún no ha colocado sus fotos locales
       img.onerror = function () {
-        img.classList.add("hidden");
-        fallback.classList.remove("hidden");
-        fallback.classList.add("flex");
+        wrapper.innerHTML = `
+          <div class="w-full h-full flex flex-col items-center justify-center text-center p-6 bg-gradient-to-br from-marfil via-crema to-rosaClaro/50 border border-dorado/20">
+            <div class="w-12 h-12 rounded-full bg-white/80 border border-dorado/30 flex items-center justify-center text-burdeos mb-3 shadow-sm">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 8a2 2 0 012-2h2.172a2 2 0 001.414-.586l.828-.828A2 2 0 0110.828 4h2.344a2 2 0 011.414.586l.828.828A2 2 0 0016.828 6H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V8z"/>
+                <circle cx="12" cy="13" r="3.5"/>
+              </svg>
+            </div>
+            <p class="font-serif text-lg text-carbon leading-snug mb-1">${altText}</p>
+            <span class="inline-block px-2.5 py-1 rounded-full bg-white/75 border border-dorado/25 text-[11px] font-mono text-textoSuave">
+              ${src}
+            </span>
+          </div>
+        `;
       };
 
       wrapper.appendChild(img);
-      wrapper.appendChild(fallback);
       return wrapper;
     }
 
     /* =====================================================================
-       INICIALIZACIÓN DEL CONTENIDO DESDE CONFIG
+       RENDERIZADO PRINCIPAL DE TODAS LAS SECCIONES DESDE CONFIG
        ===================================================================== */
     function renderContent() {
-      // Portada
-      document.getElementById("hero-title").textContent = CONFIG.portada.titulo;
-      const heroPhotoContainer = document.getElementById("hero-photo-container");
-      heroPhotoContainer.appendChild(createPhotoElement(CONFIG.portada.foto, "Foto de portada"));
+      try {
+        // 1. Portada
+        const heroTitle = document.getElementById("hero-title");
+        if (heroTitle) heroTitle.textContent = CONFIG.portada.titulo;
 
-      // Línea del tiempo (solo foto, fecha y título)
-      const timelineContainer = document.getElementById("timeline-container");
-      CONFIG.historia.forEach((item, index) => {
-        const isEven = index % 2 === 0;
-        const row = document.createElement("div");
-        row.className = "relative pl-12 md:pl-0 md:grid md:grid-cols-2 md:gap-12 items-center reveal";
+        const heroPhotoContainer = document.getElementById("hero-photo-container");
+        if (heroPhotoContainer) {
+          heroPhotoContainer.innerHTML = "";
+          heroPhotoContainer.appendChild(
+            createPhotoElement(CONFIG.portada.foto, CONFIG.portada.titulo)
+          );
+        }
 
-        // Punto en la línea
-        const dot = document.createElement("div");
-        dot.className = "absolute left-[10px] md:left-1/2 top-6 w-3.5 h-3.5 rounded-full bg-burdeos border-4 border-marfil shadow-sm md:-translate-x-1/2 z-10";
-        row.appendChild(dot);
+        // 2. Línea del tiempo ("Nuestra Historia": solo fecha, título y foto)
+        const timelineContainer = document.getElementById("timeline-container");
+        if (timelineContainer) {
+          timelineContainer.innerHTML = "";
+          CONFIG.historia.forEach((item, index) => {
+            const isEven = index % 2 === 0;
+            const row = document.createElement("div");
+            row.className = "relative pl-12 md:pl-0 md:grid md:grid-cols-2 md:gap-12 items-center reveal";
 
-        // Columna de foto
-        const photoCol = document.createElement("div");
-        photoCol.className = isEven ? "md:order-1 mb-5 md:mb-0" : "md:order-2 mb-5 md:mb-0";
-        const photoFrame = document.createElement("div");
-        photoFrame.className = "rounded-2xl overflow-hidden shadow-editorial bg-crema aspect-[4/3] border border-dorado/20";
-        photoFrame.appendChild(createPhotoElement(item.foto, item.titulo, "w-full h-full object-cover hover:scale-105"));
-        photoCol.appendChild(photoFrame);
+            // Punto central en la línea vertical
+            const dot = document.createElement("div");
+            dot.className = "absolute left-4 md:left-1/2 top-6 md:top-1/2 w-3.5 h-3.5 rounded-full bg-burdeos border-[3px] border-marfil ring-1 ring-dorado/70 -translate-x-1/2 md:-translate-y-1/2 z-10";
+            row.appendChild(dot);
 
-        // Columna de texto (solo fecha y título)
-        const textCol = document.createElement("div");
-        textCol.className = (isEven ? "md:order-2 md:text-left" : "md:order-1 md:text-right") + " bg-white/70 backdrop-blur-sm p-6 sm:p-8 rounded-2xl border border-dorado/20 shadow-sm";
-        textCol.innerHTML = `
-          <span class="inline-block text-xs uppercase tracking-[0.2em] text-dorado font-medium mb-2">${item.fecha}</span>
-          <h3 class="font-serif text-2xl sm:text-3xl text-carbon">${item.titulo}</h3>
-        `;
+            // Columna de la foto
+            const photoCol = document.createElement("div");
+            photoCol.className = isEven ? "md:order-1" : "md:order-2";
+            const photoFrame = document.createElement("div");
+            photoFrame.className = "group rounded-2xl overflow-hidden shadow-editorial bg-white p-2.5 border border-dorado/20";
+            const aspectBox = document.createElement("div");
+            aspectBox.className = "aspect-[4/3] rounded-xl overflow-hidden";
+            aspectBox.appendChild(createPhotoElement(item.foto, item.titulo, "group-hover:scale-105"));
+            photoFrame.appendChild(aspectBox);
+            photoCol.appendChild(photoFrame);
 
-        row.appendChild(photoCol);
-        row.appendChild(textCol);
-        timelineContainer.appendChild(row);
-      });
+            // Columna de fecha y título
+            const textCol = document.createElement("div");
+            textCol.className = `mt-4 md:mt-0 ${isEven ? "md:order-2 md:text-left" : "md:order-1 md:text-right"}`;
+            textCol.innerHTML = `
+              <span class="inline-block text-xs uppercase tracking-[0.22em] text-dorado font-medium mb-2">
+                ${item.fecha}
+              </span>
+              <h3 class="font-serif text-3xl sm:text-4xl text-carbon leading-snug">
+                ${item.titulo}
+              </h3>
+            `;
 
-      // Galería Polaroid
-      const polaroidGrid = document.getElementById("polaroid-grid");
-      const rotations = ["-2deg", "1.8deg", "-1.5deg", "2.2deg", "1.5deg", "-2.2deg", "1.2deg", "-1.8deg"];
-      CONFIG.galeria.forEach((item, index) => {
-        const card = document.createElement("button");
-        card.type = "button";
-        card.className = "polaroid-card reveal group text-left bg-white p-3 pb-6 rounded-sm shadow-polaroid border border-dorado/15 cursor-pointer focus:outline-none focus:ring-2 focus:ring-dorado";
-        card.style.transform = `rotate(${rotations[index % rotations.length]})`;
-        card.addEventListener("click", () => openLightbox(index));
+            row.appendChild(photoCol);
+            row.appendChild(textCol);
+            timelineContainer.appendChild(row);
+          });
+        }
 
-        const imgBox = document.createElement("div");
-        imgBox.className = "w-full aspect-square bg-crema overflow-hidden mb-3";
-        imgBox.appendChild(createPhotoElement(item.foto, item.pie, "w-full h-full object-cover group-hover:scale-105"));
+        // 3. Galería Polaroid (6 fotos)
+        const polaroidGrid = document.getElementById("polaroid-grid");
+        if (polaroidGrid) {
+          polaroidGrid.innerHTML = "";
+          const rotations = ["-2deg", "1.5deg", "-1.2deg", "1.8deg", "-1.5deg", "1.2deg"];
 
-        const caption = document.createElement("p");
-        caption.className = "font-hand text-2xl text-carbon text-center leading-tight px-1";
-        caption.textContent = item.pie;
+          CONFIG.galeria.forEach((item, index) => {
+            const card = document.createElement("button");
+            card.type = "button";
+            card.className = "polaroid-card group text-left bg-white p-3.5 pb-6 rounded-xl shadow-polaroid border border-dorado/15 cursor-pointer focus:outline-none focus:ring-2 focus:ring-dorado reveal";
+            card.style.transform = `rotate(${rotations[index % rotations.length]})`;
+            card.setAttribute("aria-label", `Abrir foto: ${item.pie}`);
 
-        card.appendChild(imgBox);
-        card.appendChild(caption);
-        polaroidGrid.appendChild(card);
-      });
+            const imgWrap = document.createElement("div");
+            imgWrap.className = "aspect-square rounded-lg overflow-hidden bg-crema mb-4";
+            imgWrap.appendChild(createPhotoElement(item.foto, item.pie, "group-hover:scale-105"));
 
-      // Sobres ("Ábrelo cuando...")
-      const envelopesGrid = document.getElementById("envelopes-grid");
-      CONFIG.sobres.forEach((sobre, index) => {
-        const card = document.createElement("button");
-        card.type = "button";
-        card.className = "envelope-card reveal group text-left w-full bg-white rounded-2xl overflow-hidden border border-dorado/25 shadow-sm cursor-pointer focus:outline-none focus:ring-2 focus:ring-dorado flex flex-col";
-        card.addEventListener("click", () => openEnvelopeModal(index));
+            const caption = document.createElement("p");
+            caption.className = "font-hand text-2xl sm:text-[26px] text-carbon text-center leading-tight";
+            caption.textContent = item.pie;
 
-        const etiquetaHTML = sobre.etiqueta
-          ? `<span class="block text-[11px] uppercase tracking-[0.22em] text-dorado font-medium mb-1.5">${sobre.etiqueta}</span>`
-          : "";
+            card.appendChild(imgWrap);
+            card.appendChild(caption);
+            card.addEventListener("click", () => openLightbox(index));
 
-        card.innerHTML = `
-          <div class="relative h-24 w-full bg-crema overflow-hidden border-b border-dorado/15 shrink-0">
-            <div class="envelope-flap absolute inset-0 bg-gradient-to-b from-[#EDE2D8] to-[#F7F1EB] border-b border-dorado/20"></div>
-            <!-- Sello central -->
-            <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-burdeos text-marfil flex items-center justify-center shadow-md group-hover:scale-110 transition-transform">
-              <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
-                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
-              </svg>
-            </div>
-          </div>
-          <div class="p-6 sm:p-7 text-center flex-1 flex flex-col justify-center">
-            ${etiquetaHTML}
-            <h3 class="font-serif text-2xl text-carbon group-hover:text-burdeos transition-colors">
-              ${sobre.titulo}
-            </h3>
-            <p class="text-xs text-textoSuave/80 mt-3">Toca para abrir la carta</p>
-          </div>
-        `;
-        envelopesGrid.appendChild(card);
-      });
+            polaroidGrid.appendChild(card);
+          });
+        }
 
-      // Carta de 2º Aniversario
-      const letterGreeting = document.getElementById("letter-greeting");
-      if (CONFIG.carta.saludo && CONFIG.carta.saludo.trim() !== "") {
-        letterGreeting.textContent = CONFIG.carta.saludo;
-        letterGreeting.classList.remove("hidden");
-      } else {
-        letterGreeting.classList.add("hidden");
+        // 4. Sobres interactivos ("Ábrelo cuando...")
+        const envelopesGrid = document.getElementById("envelopes-grid");
+        if (envelopesGrid) {
+          envelopesGrid.innerHTML = "";
+          CONFIG.sobres.forEach((sobre, index) => {
+            const card = document.createElement("button");
+            card.type = "button";
+            card.className = "envelope-card group w-full text-center bg-white rounded-2xl overflow-hidden border border-dorado/30 shadow-editorial cursor-pointer focus:outline-none focus:ring-2 focus:ring-dorado reveal";
+            card.setAttribute("aria-label", `Abrir sobre: ${sobre.titulo}`);
+
+            const tagHtml = sobre.etiqueta && sobre.etiqueta.trim()
+              ? `<span class="inline-block px-3 py-1 rounded-full bg-rosaClaro/70 text-burdeos text-[11px] uppercase tracking-widest font-medium mb-3">${sobre.etiqueta}</span>`
+              : "";
+
+            card.innerHTML = `
+              <div class="relative h-24 bg-gradient-to-b from-crema to-marfil border-b border-dorado/20 flex items-end justify-center">
+                <div class="envelope-flap absolute inset-x-0 top-0 h-24 bg-rosaClaro/65 border-b border-dorado/25"></div>
+                <div class="relative z-10 translate-y-1/2 w-11 h-11 rounded-full bg-burdeos text-marfil flex items-center justify-center shadow-sello group-hover:scale-110 transition-transform duration-300">
+                  <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                  </svg>
+                </div>
+              </div>
+              <div class="px-6 pt-10 pb-8">
+                ${tagHtml}
+                <h3 class="font-serif text-2xl sm:text-[26px] text-carbon group-hover:text-burdeos transition-colors leading-snug">
+                  ${sobre.titulo}
+                </h3>
+                <p class="mt-4 text-xs uppercase tracking-[0.2em] text-dorado font-medium">
+                  Tocar para abrir
+                </p>
+              </div>
+            `;
+
+            card.addEventListener("click", () => openEnvelope(index));
+            envelopesGrid.appendChild(card);
+          });
+        }
+
+        // 5. Carta de aniversario
+        const letterGreeting = document.getElementById("letter-greeting");
+        if (letterGreeting) {
+          if (CONFIG.carta.saludo && CONFIG.carta.saludo.trim()) {
+            letterGreeting.textContent = CONFIG.carta.saludo;
+            letterGreeting.classList.remove("hidden");
+          } else {
+            letterGreeting.classList.add("hidden");
+          }
+        }
+
+        const letterBody = document.getElementById("letter-body");
+        if (letterBody) {
+          letterBody.innerHTML = "";
+          CONFIG.carta.parrafos.forEach((texto) => {
+            const p = document.createElement("p");
+            p.className = "whitespace-pre-line";
+            p.textContent = texto;
+            letterBody.appendChild(p);
+          });
+        }
+
+        const letterClosing = document.getElementById("letter-closing");
+        if (letterClosing) letterClosing.textContent = CONFIG.carta.despedida;
+
+        const letterSignature = document.getElementById("letter-signature");
+        if (letterSignature) letterSignature.textContent = CONFIG.miNombre;
+
+        // 6. Mensaje secreto
+        const secretText = document.getElementById("secret-message-text");
+        if (secretText) secretText.textContent = CONFIG.mensajeSecreto.texto;
+
+        // 7. Inicializar animaciones al scroll y eventos interactivos
+        initRevealObserver();
+        initInteractions();
+      } catch (err) {
+        console.error("Error al renderizar el contenido:", err);
       }
-
-      const letterBody = document.getElementById("letter-body");
-      CONFIG.carta.parrafos.forEach((pText) => {
-        const p = document.createElement("p");
-        p.textContent = pText;
-        letterBody.appendChild(p);
-      });
-      document.getElementById("letter-closing").textContent = CONFIG.carta.despedida;
-      document.getElementById("letter-signature").textContent = CONFIG.miNombre;
-      document.getElementById("secret-message-text").textContent = CONFIG.mensajeSecreto.texto;
     }
 
     /* =====================================================================
-       CONTADOR EN TIEMPO REAL DESDE EL 5/12/2024
+       CONTADOR DE TIEMPO EN VIVO DESDE EL 5/12/2024
        ===================================================================== */
     function updateCounter() {
-      const now = new Date();
       const start = CONFIG.fechaInicio;
+      const now = new Date();
 
-      // Cálculo exacto de calendario (Años, Meses, Días)
-      let years = now.getFullYear() - start.getFullYear();
-      let months = now.getMonth() - start.getMonth();
-      let days = now.getDate() - start.getDate();
+      let years = 0, months = 0, days = 0, hours = 0, minutes = 0, seconds = 0;
 
-      if (days < 0) {
-        months -= 1;
-        const prevMonthDays = new Date(now.getFullYear(), now.getMonth(), 0).getDate();
-        days += prevMonthDays;
+      if (now >= start) {
+        years = now.getFullYear() - start.getFullYear();
+        months = now.getMonth() - start.getMonth();
+        days = now.getDate() - start.getDate();
+        hours = now.getHours() - start.getHours();
+        minutes = now.getMinutes() - start.getMinutes();
+        seconds = now.getSeconds() - start.getSeconds();
+
+        if (seconds < 0) { seconds += 60; minutes--; }
+        if (minutes < 0) { minutes += 60; hours--; }
+        if (hours < 0) { hours += 24; days--; }
+        if (days < 0) {
+          const prevMonthDays = new Date(now.getFullYear(), now.getMonth(), 0).getDate();
+          days += prevMonthDays;
+          months--;
+        }
+        if (months < 0) { months += 12; years--; }
       }
-      if (months < 0) {
-        years -= 1;
-        months += 12;
-      }
-      if (years < 0) {
-        years = 0; months = 0; days = 0;
-      }
 
-      const hours = now.getHours();
-      const minutes = now.getMinutes();
-      const seconds = now.getSeconds();
+      const pad = (n) => String(n).padStart(2, "0");
+      const setVal = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val;
+      };
 
-      document.getElementById("cd-years").textContent = years;
-      document.getElementById("cd-months").textContent = months;
-      document.getElementById("cd-days").textContent = days;
-      document.getElementById("cd-hours").textContent = String(hours).padStart(2, "0");
-      document.getElementById("cd-minutes").textContent = String(minutes).padStart(2, "0");
-      document.getElementById("cd-seconds").textContent = String(seconds).padStart(2, "0");
+      setVal("cd-years", years);
+      setVal("cd-months", months);
+      setVal("cd-days", days);
+      setVal("cd-hours", pad(hours));
+      setVal("cd-minutes", pad(minutes));
+      setVal("cd-seconds", pad(seconds));
     }
 
     /* =====================================================================
-       SECCIÓN RAZONES POR LAS QUE TE QUIERO
+       SECCIÓN "RAZONES POR LAS QUE TE QUIERO"
        ===================================================================== */
-    let currentReasonIndex = 0;
-    const reasonTextEl = document.getElementById("reason-text");
-    const reasonCounterEl = document.getElementById("reason-counter");
-    const nextReasonBtn = document.getElementById("next-reason-btn");
+    function showReason(index, animate = false) {
+      const reasonEl = document.getElementById("reason-text");
+      const counterEl = document.getElementById("reason-counter");
+      if (!reasonEl || !CONFIG.razones.length) return;
 
-    function showReason(index) {
-      reasonTextEl.textContent = CONFIG.razones[index];
-      reasonCounterEl.textContent = `Razón ${index + 1} de ${CONFIG.razones.length}`;
+      const safeIndex = ((index % CONFIG.razones.length) + CONFIG.razones.length) % CONFIG.razones.length;
+      currentReasonIndex = safeIndex;
+
+      const applyText = () => {
+        reasonEl.textContent = CONFIG.razones[safeIndex];
+        if (counterEl) {
+          counterEl.textContent = `Razón ${safeIndex + 1} de ${CONFIG.razones.length}`;
+        }
+      };
+
+      if (animate) {
+        reasonEl.classList.add("changing");
+        setTimeout(() => {
+          applyText();
+          reasonEl.classList.remove("changing");
+        }, 260);
+      } else {
+        applyText();
+      }
     }
 
-    function spawnHeartBurst(originX, originY) {
-      const symbols = ["♥", "✦", "♡", "✨"];
+    function spawnReasonBurst(event) {
+      const symbols = ["♥", "✦", "♡"];
       const colors = ["#7A2E3A", "#C5A059", "#D8A7A7"];
-      for (let i = 0; i < 10; i++) {
-        const el = document.createElement("span");
-        el.className = "burst-particle text-base select-none";
-        el.textContent = symbols[Math.floor(Math.random() * symbols.length)];
-        el.style.color = colors[Math.floor(Math.random() * colors.length)];
-        el.style.left = `${originX}px`;
-        el.style.top = `${originY}px`;
-        const angle = (Math.PI * 2 * i) / 10 + (Math.random() - 0.5) * 0.4;
-        const dist = 45 + Math.random() * 55;
-        el.style.setProperty("--tx", `${Math.cos(angle) * dist}px`);
-        el.style.setProperty("--ty", `${Math.sin(angle) * dist - 20}px`);
-        el.style.setProperty("--rot", `${(Math.random() - 0.5) * 60}deg`);
-        document.body.appendChild(el);
-        setTimeout(() => el.remove(), 1000);
+      const rect = event.currentTarget.getBoundingClientRect();
+      const originX = event.clientX || rect.left + rect.width / 2;
+      const originY = event.clientY || rect.top + rect.height / 2;
+
+      for (let i = 0; i < 7; i++) {
+        const p = document.createElement("span");
+        p.className = "burst-particle text-base sm:text-lg";
+        p.textContent = symbols[i % symbols.length];
+        p.style.color = colors[i % colors.length];
+        p.style.left = `${originX}px`;
+        p.style.top = `${originY}px`;
+        p.style.setProperty("--tx", `${(Math.random() - 0.5) * 130}px`);
+        p.style.setProperty("--ty", `${-40 - Math.random() * 85}px`);
+        p.style.setProperty("--rot", `${(Math.random() - 0.5) * 60}deg`);
+        document.body.appendChild(p);
+        setTimeout(() => p.remove(), 1000);
       }
     }
 
-    nextReasonBtn.addEventListener("click", (e) => {
-      const rect = nextReasonBtn.getBoundingClientRect();
-      spawnHeartBurst(rect.left + rect.width / 2, rect.top + rect.height / 2);
-
-      reasonTextEl.classList.add("changing");
-      setTimeout(() => {
-        currentReasonIndex = (currentReasonIndex + 1) % CONFIG.razones.length;
-        showReason(currentReasonIndex);
-        reasonTextEl.classList.remove("changing");
-      }, 280);
-    });
-
     /* =====================================================================
-       LIGHTBOX DE LA GALERÍA
+       MODAL LIGHTBOX PARA LA GALERÍA POLAROID
        ===================================================================== */
-    let currentLightboxIndex = 0;
-    const lightboxModal = document.getElementById("lightbox-modal");
-    const lightboxImageWrap = document.getElementById("lightbox-image-wrap");
-    const lightboxCaption = document.getElementById("lightbox-caption");
-    const lightboxDesc = document.getElementById("lightbox-desc");
-    const lightboxCounter = document.getElementById("lightbox-counter");
-
-    function renderLightboxPhoto(index) {
-      const item = CONFIG.galeria[index];
-      lightboxImageWrap.innerHTML = "";
-      lightboxImageWrap.appendChild(createPhotoElement(item.foto, item.pie, "w-full h-full object-contain bg-crema"));
-      lightboxCaption.textContent = item.pie;
-      lightboxDesc.textContent = item.descripcion;
-      lightboxCounter.textContent = `${index + 1} / ${CONFIG.galeria.length}`;
-    }
-
     function openLightbox(index) {
-      currentLightboxIndex = index;
-      renderLightboxPhoto(index);
-      lightboxModal.classList.remove("hidden");
-      lightboxModal.classList.add("flex");
+      const modal = document.getElementById("lightbox-modal");
+      if (!modal || !CONFIG.galeria.length) return;
+
+      currentLightboxIndex = ((index % CONFIG.galeria.length) + CONFIG.galeria.length) % CONFIG.galeria.length;
+      const item = CONFIG.galeria[currentLightboxIndex];
+
+      const imgWrap = document.getElementById("lightbox-image-wrap");
+      const caption = document.getElementById("lightbox-caption");
+      const desc = document.getElementById("lightbox-desc");
+      const counter = document.getElementById("lightbox-counter");
+
+      if (imgWrap) {
+        imgWrap.innerHTML = "";
+        imgWrap.appendChild(createPhotoElement(item.foto, item.pie));
+      }
+      if (caption) caption.textContent = item.pie;
+      if (desc) desc.textContent = item.descripcion || "";
+      if (counter) counter.textContent = `${currentLightboxIndex + 1} / ${CONFIG.galeria.length}`;
+
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
       document.body.classList.add("locked");
     }
 
     function closeLightbox() {
-      lightboxModal.classList.add("hidden");
-      lightboxModal.classList.remove("flex");
+      const modal = document.getElementById("lightbox-modal");
+      if (!modal) return;
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
       document.body.classList.remove("locked");
     }
-
-    document.getElementById("lightbox-close").addEventListener("click", closeLightbox);
-    document.getElementById("lightbox-prev").addEventListener("click", () => {
-      currentLightboxIndex = (currentLightboxIndex - 1 + CONFIG.galeria.length) % CONFIG.galeria.length;
-      renderLightboxPhoto(currentLightboxIndex);
-    });
-    document.getElementById("lightbox-next").addEventListener("click", () => {
-      currentLightboxIndex = (currentLightboxIndex + 1) % CONFIG.galeria.length;
-      renderLightboxPhoto(currentLightboxIndex);
-    });
-    lightboxModal.addEventListener("click", (e) => {
-      if (e.target === lightboxModal) closeLightbox();
-    });
 
     /* =====================================================================
        MODAL DE SOBRES ("ÁBRELO CUANDO...")
        ===================================================================== */
-    const envelopeModal = document.getElementById("envelope-modal");
-    const modalEnvelopeTitle = document.getElementById("modal-envelope-title");
-    const modalEnvelopeBody = document.getElementById("modal-envelope-body");
-    const modalEnvelopeSign = document.getElementById("modal-envelope-sign");
-
-    function openEnvelopeModal(index) {
+    function openEnvelope(index) {
+      const modal = document.getElementById("envelope-modal");
       const sobre = CONFIG.sobres[index];
-      modalEnvelopeTitle.textContent = sobre.titulo;
-      modalEnvelopeBody.innerHTML = "";
-      sobre.parrafos.forEach((texto) => {
-        const p = document.createElement("p");
-        p.className = "whitespace-pre-line";
-        p.textContent = texto;
-        modalEnvelopeBody.appendChild(p);
-      });
-      modalEnvelopeSign.textContent = CONFIG.miNombre;
-      envelopeModal.classList.remove("hidden");
-      envelopeModal.classList.add("flex");
+      if (!modal || !sobre) return;
+
+      const titleEl = document.getElementById("modal-envelope-title");
+      const bodyEl = document.getElementById("modal-envelope-body");
+      const signEl = document.getElementById("modal-envelope-sign");
+
+      if (titleEl) titleEl.textContent = sobre.titulo;
+      if (bodyEl) {
+        bodyEl.innerHTML = "";
+        sobre.parrafos.forEach((texto) => {
+          const p = document.createElement("p");
+          p.className = "whitespace-pre-line";
+          p.textContent = texto;
+          bodyEl.appendChild(p);
+        });
+      }
+      if (signEl) signEl.textContent = CONFIG.miNombre;
+
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
       document.body.classList.add("locked");
     }
 
-    function closeEnvelopeModal() {
-      envelopeModal.classList.add("hidden");
-      envelopeModal.classList.remove("flex");
+    function closeEnvelope() {
+      const modal = document.getElementById("envelope-modal");
+      if (!modal) return;
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
       document.body.classList.remove("locked");
     }
 
-    document.getElementById("envelope-close").addEventListener("click", closeEnvelopeModal);
-    envelopeModal.addEventListener("click", (e) => {
-      if (e.target === envelopeModal) closeEnvelopeModal();
-    });
-
-    // Atajos de teclado para modales
-    document.addEventListener("keydown", (e) => {
-      if (!lightboxModal.classList.contains("hidden")) {
-        if (e.key === "Escape") closeLightbox();
-        if (e.key === "ArrowLeft") document.getElementById("lightbox-prev").click();
-        if (e.key === "ArrowRight") document.getElementById("lightbox-next").click();
-      } else if (!envelopeModal.classList.contains("hidden")) {
-        if (e.key === "Escape") closeEnvelopeModal();
-      }
-    });
-
     /* =====================================================================
-       PANTALLA DE ENTRADA (TELÓN ROMÁNTICO)
+       OBSERVADOR DE ANIMACIONES AL HACER SCROLL
        ===================================================================== */
-    const introCurtain = document.getElementById("intro-curtain");
-    document.getElementById("open-story-btn").addEventListener("click", () => {
-      introCurtain.classList.add("opened");
-      document.body.classList.remove("locked");
-      // Activar observador de scroll tras abrir
-      initScrollReveal();
-    });
-
-    /* =====================================================================
-       ANIMACIONES SUAVES AL HACER SCROLL (IntersectionObserver)
-       ===================================================================== */
-    function initScrollReveal() {
+    function initRevealObserver() {
       const elements = document.querySelectorAll(".reveal");
-      const observer = new IntersectionObserver(
+      if (!("IntersectionObserver" in window)) {
+        elements.forEach((el) => el.classList.add("visible"));
+        return;
+      }
+
+      if (revealObserver) revealObserver.disconnect();
+      revealObserver = new IntersectionObserver(
         (entries) => {
           entries.forEach((entry) => {
             if (entry.isIntersecting) {
               entry.target.classList.add("visible");
-              observer.unobserve(entry.target);
+              revealObserver.unobserve(entry.target);
             }
           });
         },
-        { threshold: 0.12, rootMargin: "0px 0px -30px 0px" }
+        { threshold: 0.12 }
       );
-      elements.forEach((el) => observer.observe(el));
+
+      elements.forEach((el) => revealObserver.observe(el));
     }
 
     /* =====================================================================
-       PARTÍCULAS SUTILES DE FONDO (DESTELLOS DORADOS Y PÉTALOS)
+       EVENTOS INTERACTIVOS (BOTONES, MODALES, TECLADO Y GESTOS TÁCTILES)
+       ===================================================================== */
+    let interactionsBound = false;
+    function initInteractions() {
+      if (interactionsBound) return;
+      interactionsBound = true;
+
+      // Abrir telón inicial
+      const openStoryBtn = document.getElementById("open-story-btn");
+      const introCurtain = document.getElementById("intro-curtain");
+      if (openStoryBtn && introCurtain) {
+        openStoryBtn.addEventListener("click", () => {
+          introCurtain.classList.add("opened");
+          document.body.classList.remove("locked");
+          // Forzar visibilidad inicial de portada
+          document.querySelectorAll("#portada .reveal").forEach((el) => el.classList.add("visible"));
+        });
+      }
+
+      // Botón siguiente razón
+      const nextReasonBtn = document.getElementById("next-reason-btn");
+      if (nextReasonBtn) {
+        nextReasonBtn.addEventListener("click", (e) => {
+          showReason(currentReasonIndex + 1, true);
+          spawnReasonBurst(e);
+        });
+      }
+
+      // Controles del Lightbox
+      const lbModal = document.getElementById("lightbox-modal");
+      const lbClose = document.getElementById("lightbox-close");
+      const lbPrev = document.getElementById("lightbox-prev");
+      const lbNext = document.getElementById("lightbox-next");
+
+      if (lbClose) lbClose.addEventListener("click", closeLightbox);
+      if (lbPrev) lbPrev.addEventListener("click", () => openLightbox(currentLightboxIndex - 1));
+      if (lbNext) lbNext.addEventListener("click", () => openLightbox(currentLightboxIndex + 1));
+      if (lbModal) {
+        lbModal.addEventListener("click", (e) => {
+          if (e.target === lbModal) closeLightbox();
+        });
+
+        // Gestos swipe en móvil dentro del Lightbox
+        let touchStartX = 0;
+        lbModal.addEventListener("touchstart", (e) => {
+          touchStartX = e.changedTouches[0].clientX;
+        }, { passive: true });
+        lbModal.addEventListener("touchend", (e) => {
+          const diff = e.changedTouches[0].clientX - touchStartX;
+          if (Math.abs(diff) > 45) {
+            openLightbox(currentLightboxIndex + (diff < 0 ? 1 : -1));
+          }
+        }, { passive: true });
+      }
+
+      // Controles del modal de sobres
+      const envModal = document.getElementById("envelope-modal");
+      const envClose = document.getElementById("envelope-close");
+      if (envClose) envClose.addEventListener("click", closeEnvelope);
+      if (envModal) {
+        envModal.addEventListener("click", (e) => {
+          if (e.target === envModal) closeEnvelope();
+        });
+      }
+
+      // Atajos de teclado (Escape y flechas)
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          closeLightbox();
+          closeEnvelope();
+        } else if (lbModal && !lbModal.classList.contains("hidden")) {
+          if (e.key === "ArrowLeft") openLightbox(currentLightboxIndex - 1);
+          if (e.key === "ArrowRight") openLightbox(currentLightboxIndex + 1);
+        }
+      });
+
+      // Botón de celebración final + mensaje secreto
+      const celebrateBtn = document.getElementById("celebrate-btn");
+      const secretBox = document.getElementById("secret-message");
+      if (celebrateBtn) {
+        celebrateBtn.addEventListener("click", () => {
+          launchCelebration();
+          if (secretBox) {
+            secretBox.classList.remove("hidden");
+            secretBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          }
+        });
+      }
+    }
+
+    /* =====================================================================
+       CANVAS AMBIENTAL (DESTELLOS DORADOS SUTILES EN EL FONDO)
        ===================================================================== */
     function initAmbientCanvas() {
       const canvas = document.getElementById("ambient-canvas");
+      if (!canvas) return;
       const ctx = canvas.getContext("2d");
-      let particles = [];
 
+      let particles = [];
       function resize() {
         canvas.width = window.innerWidth;
         canvas.height = window.innerHeight;
-      }
-      resize();
-      window.addEventListener("resize", resize);
-
-      const count = window.innerWidth < 640 ? 18 : 32;
-      for (let i = 0; i < count; i++) {
-        particles.push({
+        const count = Math.min(36, Math.max(16, Math.floor(canvas.width / 42)));
+        particles = Array.from({ length: count }, () => ({
           x: Math.random() * canvas.width,
           y: Math.random() * canvas.height,
-          r: 1.5 + Math.random() * 2.5,
+          r: 1.2 + Math.random() * 2.4,
           vx: (Math.random() - 0.5) * 0.25,
           vy: -0.15 - Math.random() * 0.3,
           alpha: 0.15 + Math.random() * 0.35,
-          isGold: Math.random() > 0.4
-        });
+          gold: Math.random() > 0.35
+        }));
       }
 
       function animate() {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
-        particles.forEach((p) => {
+        for (const p of particles) {
           p.x += p.vx;
           p.y += p.vy;
           if (p.y < -10) {
@@ -1131,101 +1269,193 @@
 
           ctx.beginPath();
           ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-          ctx.fillStyle = p.isGold
+          ctx.fillStyle = p.gold
             ? `rgba(197, 160, 89, ${p.alpha})`
             : `rgba(216, 167, 167, ${p.alpha})`;
           ctx.fill();
-        });
+        }
         requestAnimationFrame(animate);
       }
+
+      resize();
+      window.addEventListener("resize", resize);
       animate();
     }
 
     /* =====================================================================
-       CELEBRACIÓN FINAL: CONFETI DORADO Y CORAZONES
+       CANVAS DE CELEBRACIÓN (CONFETI DORADO Y CORAZONES)
        ===================================================================== */
-    let celebrationActive = false;
     function launchCelebration() {
       const canvas = document.getElementById("celebration-canvas");
+      if (!canvas) return;
       const ctx = canvas.getContext("2d");
+
       canvas.width = window.innerWidth;
       canvas.height = window.innerHeight;
 
-      const colors = ["#C5A059", "#7A2E3A", "#D8A7A7", "#E6C78B", "#F2E2E2"];
-      const pieces = [];
-      for (let i = 0; i < 95; i++) {
-        pieces.push({
-          x: Math.random() * canvas.width,
-          y: -20 - Math.random() * canvas.height * 0.6,
-          size: 6 + Math.random() * 7,
-          vx: (Math.random() - 0.5) * 2.2,
-          vy: 2.2 + Math.random() * 3.2,
-          rot: Math.random() * Math.PI * 2,
-          vRot: (Math.random() - 0.5) * 0.12,
-          color: colors[Math.floor(Math.random() * colors.length)],
-          isHeart: Math.random() > 0.55
-        });
-      }
+      const palette = ["#7A2E3A", "#C5A059", "#D8A7A7", "#E6C78B", "#9E4654"];
+      const pieces = Array.from({ length: 95 }, () => ({
+        x: Math.random() * canvas.width,
+        y: -20 - Math.random() * 220,
+        size: 6 + Math.random() * 7,
+        vx: (Math.random() - 0.5) * 3.2,
+        vy: 2.5 + Math.random() * 4.2,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 0.14,
+        color: palette[Math.floor(Math.random() * palette.length)],
+        isHeart: Math.random() > 0.55,
+        opacity: 1
+      }));
 
-      if (celebrationActive) return;
-      celebrationActive = true;
+      if (celebrationAnimId) cancelAnimationFrame(celebrationAnimId);
 
-      let frame = 0;
-      function drawHeart(x, y, size, color, rot) {
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.rotate(rot);
-        ctx.fillStyle = color;
+      function drawHeart(x, y, s) {
         ctx.beginPath();
-        const topCurveHeight = size * 0.3;
-        ctx.moveTo(0, topCurveHeight);
-        ctx.bezierCurveTo(0, 0, -size / 2, 0, -size / 2, topCurveHeight);
-        ctx.bezierCurveTo(-size / 2, (size + topCurveHeight) / 2, 0, (size + topCurveHeight) / 1.2, 0, size);
-        ctx.bezierCurveTo(0, (size + topCurveHeight) / 1.2, size / 2, (size + topCurveHeight) / 2, size / 2, topCurveHeight);
-        ctx.bezierCurveTo(size / 2, 0, 0, 0, 0, topCurveHeight);
-        ctx.closePath();
+        ctx.moveTo(x, y + s * 0.3);
+        ctx.bezierCurveTo(x, y, x - s * 0.5, y, x - s * 0.5, y + s * 0.3);
+        ctx.bezierCurveTo(x - s * 0.5, y + s * 0.65, x, y + s * 0.85, x, y + s);
+        ctx.bezierCurveTo(x, y + s * 0.85, x + s * 0.5, y + s * 0.65, x + s * 0.5, y + s * 0.3);
+        ctx.bezierCurveTo(x + s * 0.5, y, x, y, x, y + s * 0.3);
         ctx.fill();
-        ctx.restore();
       }
 
-      function animateConfetti() {
+      function step() {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
-        let alive = false;
-        pieces.forEach((p) => {
+        let active = 0;
+
+        for (const p of pieces) {
           p.x += p.vx;
           p.y += p.vy;
-          p.rot += p.vRot;
-          if (p.y < canvas.height + 30) alive = true;
+          p.rot += p.vrot;
+          if (p.y > canvas.height * 0.78) {
+            p.opacity = Math.max(0, p.opacity - 0.02);
+          }
 
-          if (p.isHeart) {
-            drawHeart(p.x, p.y, p.size * 1.15, p.color, p.rot);
-          } else {
+          if (p.opacity > 0 && p.y < canvas.height + 40) {
+            active++;
             ctx.save();
+            ctx.globalAlpha = p.opacity;
             ctx.translate(p.x, p.y);
             ctx.rotate(p.rot);
             ctx.fillStyle = p.color;
-            ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+            if (p.isHeart) {
+              drawHeart(0, -p.size / 2, p.size * 1.15);
+            } else {
+              ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.6);
+            }
             ctx.restore();
           }
-        });
+        }
 
-        frame++;
-        if (alive && frame < 260) {
-          requestAnimationFrame(animateConfetti);
+        if (active > 0) {
+          celebrationAnimId = requestAnimationFrame(step);
         } else {
           ctx.clearRect(0, 0, canvas.width, canvas.height);
-          celebrationActive = false;
         }
       }
-      animateConfetti();
+
+      step();
     }
 
-    document.getElementById("celebrate-btn").addEventListener("click", () => {
-      launchCelebration();
-      const secret = document.getElementById("secret-message");
-      secret.classList.remove("hidden");
-      secret.scrollIntoView({ behavior: "smooth", block: "center" });
-    });
+    /* =====================================================================
+       GENERADOR DE ICONO DE APP ("5/12") Y MANIFEST PARA MÓVIL
+       ===================================================================== */
+    function initAppIconAndManifest() {
+      try {
+        const size = 512;
+        const canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+
+        // Fondo burdeos con degradado sutil
+        const grad = ctx.createRadialGradient(size * 0.35, size * 0.3, 40, size / 2, size / 2, size * 0.75);
+        grad.addColorStop(0, "#8B3644");
+        grad.addColorStop(1, "#5E202A");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, size, size);
+
+        // Marco fino dorado interior
+        ctx.strokeStyle = "rgba(197, 160, 89, 0.55)";
+        ctx.lineWidth = 5;
+        ctx.strokeRect(36, 36, size - 72, size - 72);
+
+        // Segundo marco aún más sutil
+        ctx.strokeStyle = "rgba(197, 160, 89, 0.25)";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(50, 50, size - 100, size - 100);
+
+        // Destello dorado superior
+        ctx.fillStyle = "#C5A059";
+        ctx.font = '400 32px Georgia, serif';
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("✦", size / 2, 118);
+
+        // Texto principal "5/12" con la barra en dorado
+        ctx.font = '600 170px "Cormorant Garamond", Georgia, serif';
+        const leftText = "5";
+        const slashText = "/";
+        const rightText = "12";
+        const wLeft = ctx.measureText(leftText).width;
+        const wSlash = ctx.measureText(slashText).width;
+        const wRight = ctx.measureText(rightText).width;
+        const totalW = wLeft + wSlash + wRight;
+        let cursorX = (size - totalW) / 2;
+        const centerY = size / 2 + 6;
+
+        ctx.textAlign = "left";
+        ctx.fillStyle = "#FAF7F2";
+        ctx.fillText(leftText, cursorX, centerY);
+        cursorX += wLeft;
+
+        ctx.fillStyle = "#C5A059";
+        ctx.fillText(slashText, cursorX, centerY);
+        cursorX += wSlash;
+
+        ctx.fillStyle = "#FAF7F2";
+        ctx.fillText(rightText, cursorX, centerY);
+
+        // Año pequeño en romanos abajo
+        ctx.textAlign = "center";
+        ctx.fillStyle = "rgba(197, 160, 89, 0.9)";
+        ctx.font = '500 28px "Plus Jakarta Sans", sans-serif';
+        ctx.fillText("M M X X I V", size / 2, 396);
+
+        const iconDataUrl = canvas.toDataURL("image/png");
+
+        // Asignar icono para iPhone y navegador
+        const appleIcon = document.getElementById("apple-touch-icon");
+        const favIcon = document.getElementById("favicon-icon");
+        if (appleIcon) appleIcon.href = iconDataUrl;
+        if (favIcon) favIcon.href = iconDataUrl;
+
+        // Crear manifest dinámico para modo app en Android/Chrome
+        const manifest = {
+          name: "5/12 · Nuestra Historia",
+          short_name: "5/12",
+          start_url: window.location.href,
+          display: "standalone",
+          background_color: "#FAF7F2",
+          theme_color: "#7A2E3A",
+          icons: [
+            {
+              src: iconDataUrl,
+              sizes: "512x512",
+              type: "image/png",
+              purpose: "any maskable"
+            }
+          ]
+        };
+
+        const blob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
+        const manifestUrl = URL.createObjectURL(blob);
+        const manifestLink = document.getElementById("web-manifest");
+        if (manifestLink) manifestLink.href = manifestUrl;
+      } catch (err) {
+        console.warn("No se pudo generar el icono dinámico:", err);
+      }
+    }
 
     /* =====================================================================
        ARRANQUE AL CARGAR LA PÁGINA
@@ -1236,6 +1466,10 @@
       updateCounter();
       setInterval(updateCounter, 1000);
       initAmbientCanvas();
+      initAppIconAndManifest();
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(initAppIconAndManifest);
+      }
     });
   </script>
 </body>
