@@ -1,0 +1,1242 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dos años de nuestra historia · 5/12/2024</title>
+
+  <!-- Google Fonts: Cormorant Garamond (títulos), Plus Jakarta Sans (textos) y Caveat (notas Polaroid) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            marfil: '#FAF7F2',
+            crema: '#F3ECE4',
+            rosa: '#D8A7A7',
+            rosaClaro: '#F2E2E2',
+            burdeos: '#7A2E3A',
+            burdeosOscuro: '#5E202A',
+            dorado: '#C5A059',
+            carbon: '#2D2424',
+            textoSuave: '#6B5B5B'
+          },
+          fontFamily: {
+            serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            hand: ['"Caveat"', 'cursive']
+          },
+          boxShadow: {
+            'editorial': '0 20px 50px -15px rgba(45, 36, 36, 0.08)',
+            'polaroid': '0 14px 30px -10px rgba(45, 36, 36, 0.14)',
+            'sello': '0 10px 25px -5px rgba(122, 46, 58, 0.45)'
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Estilos base y suavizado */
+    body {
+      background-color: #FAF7F2;
+      color: #2D2424;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      overflow-x: hidden;
+    }
+
+    body.locked {
+      overflow: hidden;
+    }
+
+    /* Animaciones de aparición al hacer scroll */
+    .reveal {
+      opacity: 0;
+      transform: translateY(28px);
+      transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1), transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Cortina inicial (Sobre / Telón romántico) */
+    #intro-curtain {
+      transition: opacity 1s cubic-bezier(0.4, 0, 0.2, 1), transform 1.1s cubic-bezier(0.4, 0, 0.2, 1), visibility 1s;
+    }
+
+    #intro-curtain.opened {
+      opacity: 0;
+      transform: scale(1.04);
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    /* Glassmorphism cálido para el contador */
+    .glass-card {
+      background: rgba(255, 255, 255, 0.68);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(197, 160, 89, 0.25);
+    }
+
+    /* Efecto Polaroid con inclinación sutil */
+    .polaroid-card {
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.45s ease;
+    }
+
+    .polaroid-card:hover {
+      transform: rotate(0deg) translateY(-8px) scale(1.02) !important;
+      box-shadow: 0 24px 45px -12px rgba(45, 36, 36, 0.2);
+      z-index: 10;
+    }
+
+    /* Transición de texto de razones */
+    .reason-fade {
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+
+    .reason-fade.changing {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+
+    /* Estilo de sobre interactivo */
+    .envelope-card {
+      position: relative;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+    }
+
+    .envelope-card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 20px 38px -12px rgba(122, 46, 58, 0.16);
+    }
+
+    .envelope-flap {
+      clip-path: polygon(0 0, 50% 58%, 100% 0);
+      transition: transform 0.4s ease;
+      transform-origin: top center;
+    }
+
+    .envelope-card:hover .envelope-flap {
+      transform: scaleY(0.92);
+    }
+
+    /* Papelería fina para la carta */
+    .stationery-paper {
+      background-color: #FFFDF9;
+      background-image: radial-gradient(rgba(197, 160, 89, 0.08) 1px, transparent 0);
+      background-size: 24px 24px;
+    }
+
+    /* Corazones flotantes al pulsar botón de razones */
+    @keyframes floatBurst {
+      0% {
+        opacity: 1;
+        transform: translate(0, 0) scale(0.6) rotate(0deg);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(var(--tx), var(--ty)) scale(1.2) rotate(var(--rot));
+      }
+    }
+
+    .burst-particle {
+      position: fixed;
+      pointer-events: none;
+      z-index: 60;
+      animation: floatBurst 1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Pulso suave en el sello lacrado */
+    @keyframes sealPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(122, 46, 58, 0.35), 0 10px 25px -5px rgba(122, 46, 58, 0.45); }
+      50% { box-shadow: 0 0 0 14px rgba(122, 46, 58, 0), 0 10px 25px -5px rgba(122, 46, 58, 0.45); }
+    }
+
+    .seal-btn {
+      animation: sealPulse 2.8s infinite;
+    }
+  </style>
+</head>
+<body class="locked antialiased selection:bg-rosaClaro selection:text-burdeos">
+
+  <!-- Canvas de partículas suaves de fondo (destellos dorados y pétalos) -->
+  <canvas id="ambient-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>
+
+  <!-- Canvas de celebración (confeti dorado y corazones al final) -->
+  <canvas id="celebration-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-50"></canvas>
+
+  <!-- =========================================================
+       1. PANTALLA DE ENTRADA (SOBRE / TELÓN ROMÁNTICO)
+       ========================================================= -->
+  <div id="intro-curtain" class="fixed inset-0 z-50 flex items-center justify-center bg-marfil px-6">
+    <!-- Marco decorativo interior -->
+    <div class="absolute inset-4 sm:inset-8 border border-dorado/30 rounded-2xl pointer-events-none"></div>
+    <div class="absolute inset-6 sm:inset-10 border border-dorado/15 rounded-xl pointer-events-none"></div>
+
+    <div class="relative z-10 max-w-xl w-full text-center px-4 py-10">
+      <p class="text-xs sm:text-sm uppercase tracking-[0.3em] text-dorado font-medium mb-4" id="intro-dates">
+        5 de diciembre de 2024 — 5 de diciembre de 2026
+      </p>
+
+      <div class="w-12 h-[1px] bg-dorado/50 mx-auto mb-6"></div>
+
+      <h1 class="font-serif text-4xl sm:text-6xl font-medium text-carbon leading-tight mb-4">
+        Dos años de nuestra historia
+      </h1>
+
+      <p class="font-serif italic text-xl sm:text-2xl text-textoSuave mb-10" id="intro-subtitle">
+        Un pequeño lugar en el mundo guardado solo para nosotros
+      </p>
+
+      <!-- Botón estilo sello lacrado -->
+      <button
+        id="open-story-btn"
+        type="button"
+        class="seal-btn group inline-flex items-center gap-3 bg-burdeos hover:bg-burdeosOscuro text-marfil px-8 py-4 rounded-full font-medium tracking-wide transition-all duration-300 transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-dorado focus:ring-offset-2 focus:ring-offset-marfil cursor-pointer"
+      >
+        <span class="flex items-center justify-center w-7 h-7 rounded-full bg-marfil/15 group-hover:scale-110 transition-transform">
+          <svg class="w-4 h-4 text-marfil fill-current" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+          </svg>
+        </span>
+        <span>Abrir nuestra historia</span>
+      </button>
+
+      <p class="mt-8 text-xs text-textoSuave/70 tracking-widest uppercase">
+        Toca el sello para empezar
+      </p>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       CONTENIDO PRINCIPAL
+       ========================================================= -->
+  <main class="relative z-10">
+
+    <!-- Navegación superior discreta -->
+    <nav class="sticky top-0 z-30 backdrop-blur-md bg-marfil/80 border-b border-dorado/15">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
+        <a href="#portada" class="font-serif text-lg sm:text-xl font-semibold text-burdeos tracking-wide">
+          5 · XII · 2024
+        </a>
+        <div class="flex items-center gap-4 sm:gap-7 text-xs sm:text-sm text-textoSuave font-medium">
+          <a href="#historia" class="hover:text-burdeos transition-colors">Historia</a>
+          <a href="#recuerdos" class="hover:text-burdeos transition-colors">Recuerdos</a>
+          <a href="#razones" class="hover:text-burdeos transition-colors">Razones</a>
+          <a href="#sobres" class="hover:text-burdeos transition-colors hidden sm:inline">Sobres</a>
+          <a href="#carta" class="hover:text-burdeos transition-colors">Carta</a>
+        </div>
+      </div>
+    </nav>
+
+    <!-- =========================================================
+         2. PORTADA (HERO) + CONTADOR EN TIEMPO REAL
+         ========================================================= -->
+    <section id="portada" class="relative pt-12 pb-20 sm:pt-20 sm:pb-28 px-4 sm:px-6">
+      <div class="max-w-5xl mx-auto">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+          
+          <!-- Texto de portada -->
+          <div class="lg:col-span-6 text-center lg:text-left reveal">
+            <span class="inline-block px-4 py-1.5 rounded-full bg-rosaClaro/70 text-burdeos text-xs uppercase tracking-[0.22em] font-medium mb-6">
+              2º Aniversario · 05 · 12 · 2024
+            </span>
+            <h1 class="font-serif text-5xl sm:text-6xl lg:text-7xl font-medium text-carbon leading-[1.08] mb-6" id="hero-title">
+              2 años contigo
+            </h1>
+            <a
+              href="#historia"
+              class="inline-flex items-center gap-2 text-xs uppercase tracking-[0.22em] text-dorado hover:text-burdeos transition-colors font-medium"
+            >
+              <span>Ver nuestra historia</span>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+              </svg>
+            </a>
+          </div>
+
+          <!-- Foto principal editorial -->
+          <div class="lg:col-span-6 reveal">
+            <div class="relative max-w-md mx-auto">
+              <!-- Marco decorativo desplazado -->
+              <div class="absolute -inset-3 sm:-inset-4 border border-dorado/40 rounded-3xl translate-x-2 translate-y-2 pointer-events-none"></div>
+              <div class="relative rounded-3xl overflow-hidden shadow-editorial bg-crema aspect-[4/5]" id="hero-photo-container">
+                <!-- La imagen se inyecta desde JS con fallback elegante -->
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Contador en tiempo real -->
+        <div class="mt-16 sm:mt-24 reveal">
+          <div class="text-center mb-8">
+            <p class="text-xs uppercase tracking-[0.25em] text-dorado font-medium mb-2">
+              Cada segundo cuenta
+            </p>
+            <h2 class="font-serif text-3xl sm:text-4xl text-carbon">
+              Tiempo caminando juntos
+            </h2>
+          </div>
+
+          <div class="grid grid-cols-3 sm:grid-cols-6 gap-3 sm:gap-4 max-w-4xl mx-auto">
+            <div class="glass-card rounded-2xl p-4 sm:p-5 text-center shadow-sm">
+              <div id="cd-years" class="font-serif text-3xl sm:text-4xl font-semibold text-burdeos">2</div>
+              <div class="text-[11px] sm:text-xs uppercase tracking-widest text-textoSuave mt-1">Años</div>
+            </div>
+            <div class="glass-card rounded-2xl p-4 sm:p-5 text-center shadow-sm">
+              <div id="cd-months" class="font-serif text-3xl sm:text-4xl font-semibold text-burdeos">0</div>
+              <div class="text-[11px] sm:text-xs uppercase tracking-widest text-textoSuave mt-1">Meses</div>
+            </div>
+            <div class="glass-card rounded-2xl p-4 sm:p-5 text-center shadow-sm">
+              <div id="cd-days" class="font-serif text-3xl sm:text-4xl font-semibold text-burdeos">0</div>
+              <div class="text-[11px] sm:text-xs uppercase tracking-widest text-textoSuave mt-1">Días</div>
+            </div>
+            <div class="glass-card rounded-2xl p-4 sm:p-5 text-center shadow-sm">
+              <div id="cd-hours" class="font-serif text-3xl sm:text-4xl font-semibold text-burdeos">00</div>
+              <div class="text-[11px] sm:text-xs uppercase tracking-widest text-textoSuave mt-1">Horas</div>
+            </div>
+            <div class="glass-card rounded-2xl p-4 sm:p-5 text-center shadow-sm">
+              <div id="cd-minutes" class="font-serif text-3xl sm:text-4xl font-semibold text-burdeos">00</div>
+              <div class="text-[11px] sm:text-xs uppercase tracking-widest text-textoSuave mt-1">Minutos</div>
+            </div>
+            <div class="glass-card rounded-2xl p-4 sm:p-5 text-center shadow-sm">
+              <div id="cd-seconds" class="font-serif text-3xl sm:text-4xl font-semibold text-burdeos">00</div>
+              <div class="text-[11px] sm:text-xs uppercase tracking-widest text-textoSuave mt-1">Segundos</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Separador sutil -->
+    <div class="max-w-xs mx-auto flex items-center gap-4 opacity-50">
+      <div class="h-[1px] flex-1 bg-dorado/60"></div>
+      <span class="text-dorado text-sm">✦</span>
+      <div class="h-[1px] flex-1 bg-dorado/60"></div>
+    </div>
+
+    <!-- =========================================================
+         3. LÍNEA DEL TIEMPO ("NUESTRA HISTORIA")
+         ========================================================= -->
+    <section id="historia" class="py-20 sm:py-28 px-4 sm:px-6">
+      <div class="max-w-5xl mx-auto">
+        <div class="text-center max-w-2xl mx-auto mb-16 reveal">
+          <p class="text-xs uppercase tracking-[0.25em] text-dorado font-medium mb-3">
+            Capítulos de nosotros
+          </p>
+          <h2 class="font-serif text-4xl sm:text-5xl text-carbon mb-4">
+            Nuestra Historia
+          </h2>
+          <p class="text-textoSuave text-sm sm:text-base">
+            Cinco momentos que marcaron el camino desde aquel primer día hasta hoy.
+          </p>
+        </div>
+
+        <!-- Contenedor de la línea temporal -->
+        <div class="relative">
+          <!-- Línea vertical -->
+          <div class="absolute left-4 md:left-1/2 top-0 bottom-0 w-[1.5px] bg-gradient-to-b from-dorado/20 via-dorado/60 to-dorado/20 md:-translate-x-1/2"></div>
+
+          <div id="timeline-container" class="space-y-14 sm:space-y-20">
+            <!-- Los 5 capítulos se generan dinámicamente desde CONFIG -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         4. GALERÍA POLAROID INTERACTIVA ("NUESTROS RECUERDOS")
+         ========================================================= -->
+    <section id="recuerdos" class="py-20 sm:py-28 px-4 sm:px-6 bg-crema/60 border-y border-dorado/15">
+      <div class="max-w-6xl mx-auto">
+        <div class="text-center max-w-2xl mx-auto mb-16 reveal">
+          <p class="text-xs uppercase tracking-[0.25em] text-dorado font-medium mb-3">
+            Instantes congelados
+          </p>
+          <h2 class="font-serif text-4xl sm:text-5xl text-carbon mb-4">
+            Nuestros Recuerdos
+          </h2>
+          <p class="text-textoSuave text-sm sm:text-base">
+            Toca cualquier fotografía para verla en grande y leer el recuerdo que guarda.
+          </p>
+        </div>
+
+        <div id="polaroid-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 sm:gap-7 max-w-5xl mx-auto">
+          <!-- Las 6 fotos Polaroid se generan dinámicamente desde CONFIG -->
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         5. SECCIÓN INTERACTIVA: "RAZONES POR LAS QUE TE QUIERO"
+         ========================================================= -->
+    <section id="razones" class="py-20 sm:py-28 px-4 sm:px-6">
+      <div class="max-w-3xl mx-auto reveal">
+        <div class="text-center mb-12">
+          <p class="text-xs uppercase tracking-[0.25em] text-dorado font-medium mb-3">
+            Pequeñas grandes verdades
+          </p>
+          <h2 class="font-serif text-4xl sm:text-5xl text-carbon">
+            Razones por las que te quiero
+          </h2>
+        </div>
+
+        <div class="relative bg-white/80 backdrop-blur-sm border border-dorado/30 rounded-3xl p-8 sm:p-12 shadow-editorial text-center">
+          <!-- Comillas decorativas -->
+          <div class="font-serif text-6xl text-rosa/60 leading-none select-none mb-2">“</div>
+
+          <div class="min-h-[110px] sm:min-h-[120px] flex items-center justify-center">
+            <p id="reason-text" class="reason-fade font-serif text-2xl sm:text-3xl text-carbon leading-relaxed italic">
+              <!-- Frase actual -->
+            </p>
+          </div>
+
+          <div class="mt-8 flex flex-col sm:flex-row items-center justify-between gap-4 pt-6 border-t border-dorado/15">
+            <span id="reason-counter" class="text-xs uppercase tracking-[0.2em] text-textoSuave font-medium">
+              Razón 1 de 10
+            </span>
+
+            <button
+              id="next-reason-btn"
+              type="button"
+              class="inline-flex items-center gap-2.5 bg-burdeos hover:bg-burdeosOscuro text-marfil px-6 py-3 rounded-full text-sm font-medium transition-all duration-300 transform active:scale-95 shadow-md hover:shadow-lg cursor-pointer"
+            >
+              <span>Ver otra razón</span>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         6. SECCIÓN INTERACTIVA: "ÁBRELO CUANDO..." (3 SOBRES)
+         ========================================================= -->
+    <section id="sobres" class="py-20 sm:py-28 px-4 sm:px-6 bg-crema/60 border-y border-dorado/15">
+      <div class="max-w-5xl mx-auto">
+        <div class="text-center max-w-2xl mx-auto mb-16 reveal">
+          <p class="text-xs uppercase tracking-[0.25em] text-dorado font-medium mb-3">
+            Siempre cerca de ti
+          </p>
+          <h2 class="font-serif text-4xl sm:text-5xl text-carbon mb-4">
+            Ábrelo cuando...
+          </h2>
+          <p class="text-textoSuave text-sm sm:text-base">
+            Tres cartas guardadas para que las leas en el momento en que más las necesites.
+          </p>
+        </div>
+
+        <div id="envelopes-grid" class="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8 max-w-md md:max-w-5xl mx-auto">
+          <!-- Los 3 sobres se generan dinámicamente desde CONFIG -->
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         7. CARTA DE 2º ANIVERSARIO + CELEBRACIÓN FINAL
+         ========================================================= -->
+    <section id="carta" class="py-20 sm:py-28 px-4 sm:px-6">
+      <div class="max-w-3xl mx-auto reveal">
+        <div class="text-center mb-12">
+          <p class="text-xs uppercase tracking-[0.25em] text-dorado font-medium mb-3">
+            5 de diciembre de 2026
+          </p>
+          <h2 class="font-serif text-4xl sm:text-5xl text-carbon">
+            Mi carta para ti
+          </h2>
+        </div>
+
+        <!-- Papel de carta fina -->
+        <article class="stationery-paper relative rounded-3xl p-8 sm:p-14 shadow-editorial border border-dorado/30">
+          <!-- Borde interno sutil -->
+          <div class="absolute inset-3 sm:inset-5 border border-dorado/15 rounded-2xl pointer-events-none"></div>
+
+          <div class="relative z-10">
+            <p id="letter-greeting" class="hidden font-serif text-2xl sm:text-3xl text-burdeos italic mb-6"></p>
+
+            <div id="letter-body" class="space-y-5 text-carbon/90 text-base sm:text-[17px] leading-[1.85] font-normal">
+              <!-- Párrafos desde CONFIG -->
+            </div>
+
+            <div class="mt-10 pt-6 border-t border-dorado/20 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div>
+                <p id="letter-closing" class="font-serif italic text-xl text-textoSuave">
+                  Tuyo siempre,
+                </p>
+                <p id="letter-signature" class="font-hand text-4xl text-burdeos mt-1">
+                  Tu novio
+                </p>
+              </div>
+              <p class="text-xs uppercase tracking-[0.2em] text-dorado">
+                5 · 12 · 2024 — ∞
+              </p>
+            </div>
+          </div>
+        </article>
+
+        <!-- Botón de celebración final -->
+        <div class="mt-14 text-center">
+          <button
+            id="celebrate-btn"
+            type="button"
+            class="inline-flex items-center gap-3 bg-gradient-to-r from-burdeos via-burdeosOscuro to-burdeos text-marfil px-8 py-4 rounded-full font-medium tracking-wide shadow-sello hover:scale-105 active:scale-95 transition-all duration-300 cursor-pointer"
+          >
+            <span>Celebrar nuestros 2 años ✨</span>
+          </button>
+
+          <!-- Mensaje secreto que aparece al celebrar -->
+          <div
+            id="secret-message"
+            class="hidden mt-8 max-w-xl mx-auto bg-white/85 backdrop-blur-sm border border-dorado/40 rounded-2xl p-6 sm:p-8 shadow-editorial transition-all duration-700"
+          >
+            <p class="text-xs uppercase tracking-[0.25em] text-dorado font-medium mb-2">
+              Mensaje secreto desbloqueado
+            </p>
+            <p id="secret-message-text" class="font-serif text-2xl text-burdeos italic leading-relaxed">
+              <!-- Mensaje secreto desde CONFIG -->
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- =========================================================
+       MODAL LIGHTBOX PARA LA GALERÍA POLAROID
+       ========================================================= -->
+  <div
+    id="lightbox-modal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-carbon/90 backdrop-blur-md p-4 sm:p-6"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Vista ampliada de fotografía"
+  >
+    <button
+      id="lightbox-close"
+      type="button"
+      class="absolute top-4 right-4 sm:top-6 sm:right-6 w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors cursor-pointer"
+      aria-label="Cerrar"
+    >
+      <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+      </svg>
+    </button>
+
+    <!-- Botón anterior -->
+    <button
+      id="lightbox-prev"
+      type="button"
+      class="absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors cursor-pointer"
+      aria-label="Foto anterior"
+    >
+      <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+      </svg>
+    </button>
+
+    <!-- Contenido del Lightbox -->
+    <div class="max-w-3xl w-full bg-white rounded-2xl p-3 sm:p-4 shadow-2xl">
+      <div id="lightbox-image-wrap" class="w-full aspect-[4/3] sm:aspect-[16/11] rounded-xl overflow-hidden bg-crema">
+        <!-- Imagen o fallback -->
+      </div>
+      <div class="pt-4 pb-2 px-2 text-center">
+        <h3 id="lightbox-caption" class="font-hand text-3xl text-carbon"></h3>
+        <p id="lightbox-desc" class="text-sm text-textoSuave mt-1"></p>
+        <p id="lightbox-counter" class="text-xs uppercase tracking-widest text-dorado mt-2"></p>
+      </div>
+    </div>
+
+    <!-- Botón siguiente -->
+    <button
+      id="lightbox-next"
+      type="button"
+      class="absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors cursor-pointer"
+      aria-label="Foto siguiente"
+    >
+      <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- =========================================================
+       MODAL PARA LAS CARTAS ("ÁBRELO CUANDO...")
+       ========================================================= -->
+  <div
+    id="envelope-modal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-carbon/75 backdrop-blur-sm p-4 sm:p-6"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Carta abierta"
+  >
+    <div class="stationery-paper relative max-w-xl w-full max-h-[88vh] overflow-y-auto rounded-3xl p-7 sm:p-11 shadow-2xl border border-dorado/40">
+      <button
+        id="envelope-close"
+        type="button"
+        class="absolute top-4 right-4 w-9 h-9 rounded-full bg-crema hover:bg-rosaClaro text-burdeos flex items-center justify-center transition-colors cursor-pointer"
+        aria-label="Cerrar carta"
+      >
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+      </button>
+
+      <p class="text-xs uppercase tracking-[0.25em] text-dorado font-medium mb-2">
+        Ábrelo cuando...
+      </p>
+      <h3 id="modal-envelope-title" class="font-serif text-3xl sm:text-4xl text-burdeos mb-6"></h3>
+      <div class="w-12 h-[1px] bg-dorado/50 mb-6"></div>
+      <div id="modal-envelope-body" class="space-y-4 text-carbon/90 text-base sm:text-[17px] leading-[1.8] font-normal"></div>
+      <div class="mt-8 pt-4 border-t border-dorado/20 text-right">
+        <span class="font-hand text-2xl text-burdeos" id="modal-envelope-sign">Con todo mi amor</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       JAVASCRIPT: CONFIGURACIÓN EDITABLE Y LÓGICA COMPLETA
+       ========================================================= -->
+  <script>
+    /**
+     * =====================================================================
+     * CONFIGURACIÓN PRINCIPAL (AQUÍ PUEDES EDITAR TODOS LOS TEXTOS Y FOTOS)
+     * =====================================================================
+     */
+    const CONFIG = {
+      // ===== DATOS BÁSICOS =====
+      miNombre: "Tu novio",
+      suNombre: "Tú",
+      // Fecha de inicio: 5 de diciembre de 2024 (mes 11 = diciembre en JS)
+      fechaInicio: new Date(2024, 11, 5, 0, 0, 0),
+      portada: {
+        titulo: "2 años contigo",
+        foto: "fotos/portada.jpg"
+      },
+
+      // ===== NUESTRA HISTORIA (SOLO FECHA, TÍTULO Y FOTO) =====
+      historia: [
+        {
+          fecha: "5 de diciembre de 2024",
+          titulo: "Cuando empezamos",
+          foto: "fotos/capitulo-1.jpg"
+        },
+        {
+          fecha: "Principios de 2025",
+          titulo: "Primer viaje",
+          foto: "fotos/capitulo-2.jpg"
+        },
+        {
+          fecha: "Verano de 2025",
+          titulo: "Nuestro primer verano",
+          foto: "fotos/capitulo-3.jpg"
+        },
+        {
+          fecha: "5 de diciembre de 2025",
+          titulo: "Primer año juntos",
+          foto: "fotos/capitulo-4.jpg"
+        },
+        {
+          fecha: "5 de diciembre de 2026",
+          titulo: "2 años después",
+          foto: "fotos/capitulo-5.jpg"
+        }
+      ],
+
+      // ===== NUESTROS RECUERDOS (GALERÍA) =====
+      galeria: [
+        { foto: "fotos/galeria-1.jpg", pie: "Un día cualquiera", descripcion: "De esos días normales que acaban siendo los mejores." },
+        { foto: "fotos/galeria-2.jpg", pie: "Plan improvisado", descripcion: "Sin planear nada y salió perfecto." },
+        { foto: "fotos/galeria-3.jpg", pie: "De viaje", descripcion: "De esas tardes que se pasan volando." },
+        { foto: "fotos/galeria-4.jpg", pie: "Noche de fiesta", descripcion: "Hay que repetir este plan." },
+        { foto: "fotos/galeria-5.jpg", pie: "Foto favorita", descripcion: "Una de mis fotos favoritas de los dos." },
+        { foto: "fotos/galeria-6.jpg", pie: "Nosotros", descripcion: "Por muchos más momentos así." }
+      ],
+
+      // ===== RAZONES POR LAS QUE TE QUIERO =====
+      // Edita, quita o añade frases dentro de esta lista:
+      razones: [
+        "Porque siempre me intentas animar.",
+        "Por cómo me miras.",
+        "Por tu risa.",
+        "Por tus amenazas.",
+        "Por tus enfados (mentira).",
+        "Por tus quejas.",
+        "Por tus bromas.",
+        "Por tus abrazos y besos.",
+        "Porque siempre estás ahí.",
+        "Por tu intensidad."
+      ],
+
+      // ===== ÁBRELO CUANDO... =====
+      // Edita el título, la etiqueta (opcional) y los párrafos de cada uno de los 3 sobres:
+      sobres: [
+        {
+          titulo: "...tengas un mal día",
+          etiqueta: "",
+          parrafos: [
+            "No todos los días son buenos. Hay veces que toca afrontar las cosas que no nos gustan o ocurre un evento inesperado que nos arruina el momento.",
+            "Pero no por eso hay que dar el día por malo, ya que un momento no determina una historia."
+          ]
+        },
+        {
+          titulo: "...estés agobiada",
+          etiqueta: "",
+          parrafos: [
+            "(Este sobre se abrirá bastante) En tu caso, el agobio va de tu mano, pero no siempre hay que acostumbrarse a las cosas.",
+            "Intenta relajarte y dejar lo que estés haciendo o no pensar en por qué estás agobiada, ya que si estás así por algo que va a venir, ya te agobiarás cuando llegue, y si es por algo que ya pasó, olvídalo, porque lo hecho, hecho está."
+          ]
+        },
+        {
+          titulo: "...necesites reírte",
+          etiqueta: "",
+          parrafos: [
+            "Acuérdate de lo último que te hizo reír. Si no te cambió la cara, ahí va un chiste:",
+            "— ¿Es aquí la carpintería?\n— Sí, ¿no ve que estamos serrando?\n— Ah vale, pues vuelvo mañana."
+          ]
+        }
+      ],
+
+      // ===== MI CARTA PARA TI =====
+      // Edita el saludo (opcional), los párrafos y la despedida:
+      carta: {
+        saludo: "",
+        parrafos: [
+          "Parece mentira que ya llevemos 2 años, qué rápido ha pasado el tiempo desde aquellos días de quedadas de 4, o los momentos de frío en los bancos.",
+          "Desde aquello, han pasado un sinfín de cosas: risas, llantos, alegrías, tristezas, graduaciones, quedadas, viajes... sin olvidarnos de habernos visto crecer el uno al otro.",
+          "Quién diría hace 2 años que íbamos a llegar hasta aquí, pero ahora míranos, en la Universidad. El tiempo es algo que pasa rápido, acostumbrándonos a lo cotidiano, pero aun así, nos hemos seguido eligiendo el uno al otro."
+        ],
+        despedida: "Te quiero"
+      },
+
+      // ===== MENSAJE SECRETO FINAL =====
+      // Edita el texto que aparece al pulsar el botón de celebrar:
+      mensajeSecreto: {
+        texto: "Felices 2 años. Gracias por todo este tiempo y por todo lo que nos queda por delante. ❤️"
+      }
+    };
+
+    /* =====================================================================
+       UTILIDAD: CREADOR DE IMAGEN CON FALLBACK ELEGANTE
+       ===================================================================== */
+    function createPhotoElement(src, altText, imgClasses = "w-full h-full object-cover") {
+      const wrapper = document.createElement("div");
+      wrapper.className = "relative w-full h-full overflow-hidden";
+
+      const img = document.createElement("img");
+      img.src = src;
+      img.alt = altText;
+      img.loading = "lazy";
+      img.className = imgClasses + " transition-transform duration-700";
+
+      // Fallback minimalista romántico si el archivo local aún no existe
+      const fallback = document.createElement("div");
+      fallback.className = "hidden w-full h-full flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-[#F4E7E1] via-[#EBD6D1] to-[#E2C2BC]";
+      fallback.innerHTML = `
+        <div class="w-12 h-12 rounded-full bg-white/60 backdrop-blur-sm flex items-center justify-center mb-3 shadow-sm text-burdeos/80">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
+          </svg>
+        </div>
+        <p class="font-serif italic text-base text-burdeos/90 mb-1">Aquí va vuestra foto</p>
+        <span class="inline-block px-3 py-1 rounded-full bg-white/75 text-[11px] font-mono text-carbon/80 border border-dorado/30">
+          ${src}
+        </span>
+      `;
+
+      img.onerror = function () {
+        img.classList.add("hidden");
+        fallback.classList.remove("hidden");
+        fallback.classList.add("flex");
+      };
+
+      wrapper.appendChild(img);
+      wrapper.appendChild(fallback);
+      return wrapper;
+    }
+
+    /* =====================================================================
+       INICIALIZACIÓN DEL CONTENIDO DESDE CONFIG
+       ===================================================================== */
+    function renderContent() {
+      // Portada
+      document.getElementById("hero-title").textContent = CONFIG.portada.titulo;
+      const heroPhotoContainer = document.getElementById("hero-photo-container");
+      heroPhotoContainer.appendChild(createPhotoElement(CONFIG.portada.foto, "Foto de portada"));
+
+      // Línea del tiempo (solo foto, fecha y título)
+      const timelineContainer = document.getElementById("timeline-container");
+      CONFIG.historia.forEach((item, index) => {
+        const isEven = index % 2 === 0;
+        const row = document.createElement("div");
+        row.className = "relative pl-12 md:pl-0 md:grid md:grid-cols-2 md:gap-12 items-center reveal";
+
+        // Punto en la línea
+        const dot = document.createElement("div");
+        dot.className = "absolute left-[10px] md:left-1/2 top-6 w-3.5 h-3.5 rounded-full bg-burdeos border-4 border-marfil shadow-sm md:-translate-x-1/2 z-10";
+        row.appendChild(dot);
+
+        // Columna de foto
+        const photoCol = document.createElement("div");
+        photoCol.className = isEven ? "md:order-1 mb-5 md:mb-0" : "md:order-2 mb-5 md:mb-0";
+        const photoFrame = document.createElement("div");
+        photoFrame.className = "rounded-2xl overflow-hidden shadow-editorial bg-crema aspect-[4/3] border border-dorado/20";
+        photoFrame.appendChild(createPhotoElement(item.foto, item.titulo, "w-full h-full object-cover hover:scale-105"));
+        photoCol.appendChild(photoFrame);
+
+        // Columna de texto (solo fecha y título)
+        const textCol = document.createElement("div");
+        textCol.className = (isEven ? "md:order-2 md:text-left" : "md:order-1 md:text-right") + " bg-white/70 backdrop-blur-sm p-6 sm:p-8 rounded-2xl border border-dorado/20 shadow-sm";
+        textCol.innerHTML = `
+          <span class="inline-block text-xs uppercase tracking-[0.2em] text-dorado font-medium mb-2">${item.fecha}</span>
+          <h3 class="font-serif text-2xl sm:text-3xl text-carbon">${item.titulo}</h3>
+        `;
+
+        row.appendChild(photoCol);
+        row.appendChild(textCol);
+        timelineContainer.appendChild(row);
+      });
+
+      // Galería Polaroid
+      const polaroidGrid = document.getElementById("polaroid-grid");
+      const rotations = ["-2deg", "1.8deg", "-1.5deg", "2.2deg", "1.5deg", "-2.2deg", "1.2deg", "-1.8deg"];
+      CONFIG.galeria.forEach((item, index) => {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "polaroid-card reveal group text-left bg-white p-3 pb-6 rounded-sm shadow-polaroid border border-dorado/15 cursor-pointer focus:outline-none focus:ring-2 focus:ring-dorado";
+        card.style.transform = `rotate(${rotations[index % rotations.length]})`;
+        card.addEventListener("click", () => openLightbox(index));
+
+        const imgBox = document.createElement("div");
+        imgBox.className = "w-full aspect-square bg-crema overflow-hidden mb-3";
+        imgBox.appendChild(createPhotoElement(item.foto, item.pie, "w-full h-full object-cover group-hover:scale-105"));
+
+        const caption = document.createElement("p");
+        caption.className = "font-hand text-2xl text-carbon text-center leading-tight px-1";
+        caption.textContent = item.pie;
+
+        card.appendChild(imgBox);
+        card.appendChild(caption);
+        polaroidGrid.appendChild(card);
+      });
+
+      // Sobres ("Ábrelo cuando...")
+      const envelopesGrid = document.getElementById("envelopes-grid");
+      CONFIG.sobres.forEach((sobre, index) => {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "envelope-card reveal group text-left w-full bg-white rounded-2xl overflow-hidden border border-dorado/25 shadow-sm cursor-pointer focus:outline-none focus:ring-2 focus:ring-dorado flex flex-col";
+        card.addEventListener("click", () => openEnvelopeModal(index));
+
+        const etiquetaHTML = sobre.etiqueta
+          ? `<span class="block text-[11px] uppercase tracking-[0.22em] text-dorado font-medium mb-1.5">${sobre.etiqueta}</span>`
+          : "";
+
+        card.innerHTML = `
+          <div class="relative h-24 w-full bg-crema overflow-hidden border-b border-dorado/15 shrink-0">
+            <div class="envelope-flap absolute inset-0 bg-gradient-to-b from-[#EDE2D8] to-[#F7F1EB] border-b border-dorado/20"></div>
+            <!-- Sello central -->
+            <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-burdeos text-marfil flex items-center justify-center shadow-md group-hover:scale-110 transition-transform">
+              <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+              </svg>
+            </div>
+          </div>
+          <div class="p-6 sm:p-7 text-center flex-1 flex flex-col justify-center">
+            ${etiquetaHTML}
+            <h3 class="font-serif text-2xl text-carbon group-hover:text-burdeos transition-colors">
+              ${sobre.titulo}
+            </h3>
+            <p class="text-xs text-textoSuave/80 mt-3">Toca para abrir la carta</p>
+          </div>
+        `;
+        envelopesGrid.appendChild(card);
+      });
+
+      // Carta de 2º Aniversario
+      const letterGreeting = document.getElementById("letter-greeting");
+      if (CONFIG.carta.saludo && CONFIG.carta.saludo.trim() !== "") {
+        letterGreeting.textContent = CONFIG.carta.saludo;
+        letterGreeting.classList.remove("hidden");
+      } else {
+        letterGreeting.classList.add("hidden");
+      }
+
+      const letterBody = document.getElementById("letter-body");
+      CONFIG.carta.parrafos.forEach((pText) => {
+        const p = document.createElement("p");
+        p.textContent = pText;
+        letterBody.appendChild(p);
+      });
+      document.getElementById("letter-closing").textContent = CONFIG.carta.despedida;
+      document.getElementById("letter-signature").textContent = CONFIG.miNombre;
+      document.getElementById("secret-message-text").textContent = CONFIG.mensajeSecreto.texto;
+    }
+
+    /* =====================================================================
+       CONTADOR EN TIEMPO REAL DESDE EL 5/12/2024
+       ===================================================================== */
+    function updateCounter() {
+      const now = new Date();
+      const start = CONFIG.fechaInicio;
+
+      // Cálculo exacto de calendario (Años, Meses, Días)
+      let years = now.getFullYear() - start.getFullYear();
+      let months = now.getMonth() - start.getMonth();
+      let days = now.getDate() - start.getDate();
+
+      if (days < 0) {
+        months -= 1;
+        const prevMonthDays = new Date(now.getFullYear(), now.getMonth(), 0).getDate();
+        days += prevMonthDays;
+      }
+      if (months < 0) {
+        years -= 1;
+        months += 12;
+      }
+      if (years < 0) {
+        years = 0; months = 0; days = 0;
+      }
+
+      const hours = now.getHours();
+      const minutes = now.getMinutes();
+      const seconds = now.getSeconds();
+
+      document.getElementById("cd-years").textContent = years;
+      document.getElementById("cd-months").textContent = months;
+      document.getElementById("cd-days").textContent = days;
+      document.getElementById("cd-hours").textContent = String(hours).padStart(2, "0");
+      document.getElementById("cd-minutes").textContent = String(minutes).padStart(2, "0");
+      document.getElementById("cd-seconds").textContent = String(seconds).padStart(2, "0");
+    }
+
+    /* =====================================================================
+       SECCIÓN RAZONES POR LAS QUE TE QUIERO
+       ===================================================================== */
+    let currentReasonIndex = 0;
+    const reasonTextEl = document.getElementById("reason-text");
+    const reasonCounterEl = document.getElementById("reason-counter");
+    const nextReasonBtn = document.getElementById("next-reason-btn");
+
+    function showReason(index) {
+      reasonTextEl.textContent = CONFIG.razones[index];
+      reasonCounterEl.textContent = `Razón ${index + 1} de ${CONFIG.razones.length}`;
+    }
+
+    function spawnHeartBurst(originX, originY) {
+      const symbols = ["♥", "✦", "♡", "✨"];
+      const colors = ["#7A2E3A", "#C5A059", "#D8A7A7"];
+      for (let i = 0; i < 10; i++) {
+        const el = document.createElement("span");
+        el.className = "burst-particle text-base select-none";
+        el.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+        el.style.color = colors[Math.floor(Math.random() * colors.length)];
+        el.style.left = `${originX}px`;
+        el.style.top = `${originY}px`;
+        const angle = (Math.PI * 2 * i) / 10 + (Math.random() - 0.5) * 0.4;
+        const dist = 45 + Math.random() * 55;
+        el.style.setProperty("--tx", `${Math.cos(angle) * dist}px`);
+        el.style.setProperty("--ty", `${Math.sin(angle) * dist - 20}px`);
+        el.style.setProperty("--rot", `${(Math.random() - 0.5) * 60}deg`);
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 1000);
+      }
+    }
+
+    nextReasonBtn.addEventListener("click", (e) => {
+      const rect = nextReasonBtn.getBoundingClientRect();
+      spawnHeartBurst(rect.left + rect.width / 2, rect.top + rect.height / 2);
+
+      reasonTextEl.classList.add("changing");
+      setTimeout(() => {
+        currentReasonIndex = (currentReasonIndex + 1) % CONFIG.razones.length;
+        showReason(currentReasonIndex);
+        reasonTextEl.classList.remove("changing");
+      }, 280);
+    });
+
+    /* =====================================================================
+       LIGHTBOX DE LA GALERÍA
+       ===================================================================== */
+    let currentLightboxIndex = 0;
+    const lightboxModal = document.getElementById("lightbox-modal");
+    const lightboxImageWrap = document.getElementById("lightbox-image-wrap");
+    const lightboxCaption = document.getElementById("lightbox-caption");
+    const lightboxDesc = document.getElementById("lightbox-desc");
+    const lightboxCounter = document.getElementById("lightbox-counter");
+
+    function renderLightboxPhoto(index) {
+      const item = CONFIG.galeria[index];
+      lightboxImageWrap.innerHTML = "";
+      lightboxImageWrap.appendChild(createPhotoElement(item.foto, item.pie, "w-full h-full object-contain bg-crema"));
+      lightboxCaption.textContent = item.pie;
+      lightboxDesc.textContent = item.descripcion;
+      lightboxCounter.textContent = `${index + 1} / ${CONFIG.galeria.length}`;
+    }
+
+    function openLightbox(index) {
+      currentLightboxIndex = index;
+      renderLightboxPhoto(index);
+      lightboxModal.classList.remove("hidden");
+      lightboxModal.classList.add("flex");
+      document.body.classList.add("locked");
+    }
+
+    function closeLightbox() {
+      lightboxModal.classList.add("hidden");
+      lightboxModal.classList.remove("flex");
+      document.body.classList.remove("locked");
+    }
+
+    document.getElementById("lightbox-close").addEventListener("click", closeLightbox);
+    document.getElementById("lightbox-prev").addEventListener("click", () => {
+      currentLightboxIndex = (currentLightboxIndex - 1 + CONFIG.galeria.length) % CONFIG.galeria.length;
+      renderLightboxPhoto(currentLightboxIndex);
+    });
+    document.getElementById("lightbox-next").addEventListener("click", () => {
+      currentLightboxIndex = (currentLightboxIndex + 1) % CONFIG.galeria.length;
+      renderLightboxPhoto(currentLightboxIndex);
+    });
+    lightboxModal.addEventListener("click", (e) => {
+      if (e.target === lightboxModal) closeLightbox();
+    });
+
+    /* =====================================================================
+       MODAL DE SOBRES ("ÁBRELO CUANDO...")
+       ===================================================================== */
+    const envelopeModal = document.getElementById("envelope-modal");
+    const modalEnvelopeTitle = document.getElementById("modal-envelope-title");
+    const modalEnvelopeBody = document.getElementById("modal-envelope-body");
+    const modalEnvelopeSign = document.getElementById("modal-envelope-sign");
+
+    function openEnvelopeModal(index) {
+      const sobre = CONFIG.sobres[index];
+      modalEnvelopeTitle.textContent = sobre.titulo;
+      modalEnvelopeBody.innerHTML = "";
+      sobre.parrafos.forEach((texto) => {
+        const p = document.createElement("p");
+        p.className = "whitespace-pre-line";
+        p.textContent = texto;
+        modalEnvelopeBody.appendChild(p);
+      });
+      modalEnvelopeSign.textContent = CONFIG.miNombre;
+      envelopeModal.classList.remove("hidden");
+      envelopeModal.classList.add("flex");
+      document.body.classList.add("locked");
+    }
+
+    function closeEnvelopeModal() {
+      envelopeModal.classList.add("hidden");
+      envelopeModal.classList.remove("flex");
+      document.body.classList.remove("locked");
+    }
+
+    document.getElementById("envelope-close").addEventListener("click", closeEnvelopeModal);
+    envelopeModal.addEventListener("click", (e) => {
+      if (e.target === envelopeModal) closeEnvelopeModal();
+    });
+
+    // Atajos de teclado para modales
+    document.addEventListener("keydown", (e) => {
+      if (!lightboxModal.classList.contains("hidden")) {
+        if (e.key === "Escape") closeLightbox();
+        if (e.key === "ArrowLeft") document.getElementById("lightbox-prev").click();
+        if (e.key === "ArrowRight") document.getElementById("lightbox-next").click();
+      } else if (!envelopeModal.classList.contains("hidden")) {
+        if (e.key === "Escape") closeEnvelopeModal();
+      }
+    });
+
+    /* =====================================================================
+       PANTALLA DE ENTRADA (TELÓN ROMÁNTICO)
+       ===================================================================== */
+    const introCurtain = document.getElementById("intro-curtain");
+    document.getElementById("open-story-btn").addEventListener("click", () => {
+      introCurtain.classList.add("opened");
+      document.body.classList.remove("locked");
+      // Activar observador de scroll tras abrir
+      initScrollReveal();
+    });
+
+    /* =====================================================================
+       ANIMACIONES SUAVES AL HACER SCROLL (IntersectionObserver)
+       ===================================================================== */
+    function initScrollReveal() {
+      const elements = document.querySelectorAll(".reveal");
+      const observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add("visible");
+              observer.unobserve(entry.target);
+            }
+          });
+        },
+        { threshold: 0.12, rootMargin: "0px 0px -30px 0px" }
+      );
+      elements.forEach((el) => observer.observe(el));
+    }
+
+    /* =====================================================================
+       PARTÍCULAS SUTILES DE FONDO (DESTELLOS DORADOS Y PÉTALOS)
+       ===================================================================== */
+    function initAmbientCanvas() {
+      const canvas = document.getElementById("ambient-canvas");
+      const ctx = canvas.getContext("2d");
+      let particles = [];
+
+      function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+      resize();
+      window.addEventListener("resize", resize);
+
+      const count = window.innerWidth < 640 ? 18 : 32;
+      for (let i = 0; i < count; i++) {
+        particles.push({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          r: 1.5 + Math.random() * 2.5,
+          vx: (Math.random() - 0.5) * 0.25,
+          vy: -0.15 - Math.random() * 0.3,
+          alpha: 0.15 + Math.random() * 0.35,
+          isGold: Math.random() > 0.4
+        });
+      }
+
+      function animate() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        particles.forEach((p) => {
+          p.x += p.vx;
+          p.y += p.vy;
+          if (p.y < -10) {
+            p.y = canvas.height + 10;
+            p.x = Math.random() * canvas.width;
+          }
+          if (p.x < -10) p.x = canvas.width + 10;
+          if (p.x > canvas.width + 10) p.x = -10;
+
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = p.isGold
+            ? `rgba(197, 160, 89, ${p.alpha})`
+            : `rgba(216, 167, 167, ${p.alpha})`;
+          ctx.fill();
+        });
+        requestAnimationFrame(animate);
+      }
+      animate();
+    }
+
+    /* =====================================================================
+       CELEBRACIÓN FINAL: CONFETI DORADO Y CORAZONES
+       ===================================================================== */
+    let celebrationActive = false;
+    function launchCelebration() {
+      const canvas = document.getElementById("celebration-canvas");
+      const ctx = canvas.getContext("2d");
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const colors = ["#C5A059", "#7A2E3A", "#D8A7A7", "#E6C78B", "#F2E2E2"];
+      const pieces = [];
+      for (let i = 0; i < 95; i++) {
+        pieces.push({
+          x: Math.random() * canvas.width,
+          y: -20 - Math.random() * canvas.height * 0.6,
+          size: 6 + Math.random() * 7,
+          vx: (Math.random() - 0.5) * 2.2,
+          vy: 2.2 + Math.random() * 3.2,
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 0.12,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          isHeart: Math.random() > 0.55
+        });
+      }
+
+      if (celebrationActive) return;
+      celebrationActive = true;
+
+      let frame = 0;
+      function drawHeart(x, y, size, color, rot) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(rot);
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        const topCurveHeight = size * 0.3;
+        ctx.moveTo(0, topCurveHeight);
+        ctx.bezierCurveTo(0, 0, -size / 2, 0, -size / 2, topCurveHeight);
+        ctx.bezierCurveTo(-size / 2, (size + topCurveHeight) / 2, 0, (size + topCurveHeight) / 1.2, 0, size);
+        ctx.bezierCurveTo(0, (size + topCurveHeight) / 1.2, size / 2, (size + topCurveHeight) / 2, size / 2, topCurveHeight);
+        ctx.bezierCurveTo(size / 2, 0, 0, 0, 0, topCurveHeight);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function animateConfetti() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        let alive = false;
+        pieces.forEach((p) => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += p.vRot;
+          if (p.y < canvas.height + 30) alive = true;
+
+          if (p.isHeart) {
+            drawHeart(p.x, p.y, p.size * 1.15, p.color, p.rot);
+          } else {
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.rot);
+            ctx.fillStyle = p.color;
+            ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+            ctx.restore();
+          }
+        });
+
+        frame++;
+        if (alive && frame < 260) {
+          requestAnimationFrame(animateConfetti);
+        } else {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          celebrationActive = false;
+        }
+      }
+      animateConfetti();
+    }
+
+    document.getElementById("celebrate-btn").addEventListener("click", () => {
+      launchCelebration();
+      const secret = document.getElementById("secret-message");
+      secret.classList.remove("hidden");
+      secret.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+
+    /* =====================================================================
+       ARRANQUE AL CARGAR LA PÁGINA
+       ===================================================================== */
+    window.addEventListener("load", () => {
+      renderContent();
+      showReason(0);
+      updateCounter();
+      setInterval(updateCounter, 1000);
+      initAmbientCanvas();
+    });
+  </script>
+</body>
+</html>
